@@ -45,6 +45,10 @@ inputs:
     description: "Total animation duration in seconds (tetromino mode only; snake mode auto-calculates)"
     required: false
     default: "6.5"
+  animation_loop:
+    description: "Repeat the animation indefinitely instead of playing it once"
+    required: false
+    default: "false"
 
 outputs:
   svg_path:

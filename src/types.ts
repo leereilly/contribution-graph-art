@@ -54,6 +54,7 @@ export interface RenderOptions {
   palette: Palette;
   darkPalette?: Palette;
   animationDuration: number; // total duration in seconds
+  animationLoop?: boolean;
   width: number;
   height: number;
   cellSize: number;

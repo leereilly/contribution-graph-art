@@ -16,22 +16,24 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Generate graph with tetrominoes only
-        uses: leereilly/contribution-graph-art@v1
+        uses: ./
         with:
           github_user_name: leereilly
           tetromino_count: "5"
+          animation_loop: "true"
           output_path: dist/contribution-graph-tetrominoes.svg
 
       - name: Generate graph with logo and tetrominoes
-        uses: leereilly/contribution-graph-art@v1
+        uses: ./
         with:
           github_user_name: leereilly
           tetromino_count: "3"
+          animation_loop: "true"
           logo: "microsoft"
           output_path: dist/contribution-graph-logo-tetrominoes.svg
 
       - name: Generate graph with logo only
-        uses: leereilly/contribution-graph-art@v1
+        uses: ./
         with:
           github_user_name: leereilly
           tetromino_count: "0"
@@ -39,10 +41,11 @@ jobs:
           output_path: dist/contribution-graph-logo.svg
 
       - name: Generate graph with snake animation
-        uses: leereilly/contribution-graph-art@v1
+        uses: ./
         with:
           github_user_name: leereilly
           animation_mode: snake
+          animation_loop: "true"
           output_path: dist/contribution-graph-snake.svg
 
       - name: Push to output branch

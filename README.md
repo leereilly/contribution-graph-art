@@ -3,6 +3,7 @@
 Generate an animated SVG of your GitHub contribution graph with falling [Tetris](https://en.wikipedia.org/wiki/Tetris) pieces or a classic [Snake](https://en.wikipedia.org/wiki/Snake_(video_game_genre)) game animation, with an optional logo overlay — all as a GitHub Action.
 
 > The images below are generated daily from [@leereilly](https://github.com/leereilly)'s contribution graph via [this workflow](.github/workflows/contribution-graph-art.yml).
+> The Tetromino and Snake examples loop continuously; the logo-only example is static.
 
 ### Tetrominoes only (5 pieces)
 
@@ -168,6 +169,7 @@ Replace `USERNAME` with your GitHub username.
 | `logo_position` | No | `top-right` | Logo position (`top-right`, `top-left`, `bottom-right`, `bottom-left`) |
 | `palette` | No | `auto` | Color palette (`github-light`, `github-dark`, `auto`) |
 | `animation_duration` | No | `6.5` | Total animation duration in seconds (tetromino mode only; snake mode auto-calculates) |
+| `animation_loop` | No | `false` | Set to `"true"` to loop the animation (available with `@main`) |
 
 ## Outputs
 

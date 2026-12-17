@@ -69,8 +69,12 @@ export function renderSvg(
   placedLogo: PlacedLogo | null,
   options: RenderOptions
 ): string {
-  const { palette, darkPalette, animationDuration, cellSize, cellGap } = options;
+  const { palette, darkPalette, animationDuration, animationLoop, cellSize, cellGap } = options;
   const pitch = cellSize + cellGap;
+  const cycleDuration = animationLoop
+    ? animationDuration + animations.reduce((max, kf) => Math.max(max, kf.beginOffset), 0)
+    : animationDuration;
+  const repeatAttrs = animationLoop ? 'repeatCount="indefinite"' : 'repeatCount="1" fill="freeze"';
 
   // Grid dimensions: grid[col][row], columns-first
   const numCols = grid.length;
@@ -128,15 +132,23 @@ export function renderSvg(
       if (cellKeyframes && cellKeyframes.length > 0) {
         // All keyframes for a cell come from the same tetromino, so share beginOffset
         const beginOffset = cellKeyframes[0].beginOffset;
-        const animAttrs = buildAnimateAttributes(cellKeyframes, beginOffset);
+        // Bake the stagger into the shared cycle so it applies on every repeat.
+        const frames = animationLoop && cycleDuration !== animationDuration
+          ? cellKeyframes.map(kf => ({
+            ...kf,
+            startTime: (beginOffset + kf.startTime * animationDuration) / cycleDuration,
+            endTime: (beginOffset + kf.endTime * animationDuration) / cycleDuration,
+          }))
+          : cellKeyframes;
+        const animAttrs = buildAnimateAttributes(frames, animationLoop ? 0 : beginOffset);
         if (animAttrs) {
           // Animated cells always use literal palette colors (not CSS vars)
           const fillColor = palette.colors[cell.level];
           const beginAttr = animAttrs.begin === '0s' ? '' : ` begin="${animAttrs.begin}"`;
           lines.push(
             `  <rect ${rectAttrs} fill="${fillColor}">` +
-              `<animate attributeName="fill" calcMode="discrete" dur="${animationDuration}s"` +
-              ` repeatCount="1" fill="freeze"${beginAttr}` +
+              `<animate attributeName="fill" calcMode="discrete" dur="${cycleDuration}s"` +
+              ` ${repeatAttrs}${beginAttr}` +
               ` keyTimes="${animAttrs.keyTimes}"` +
               ` values="${animAttrs.values}" />` +
               `</rect>`

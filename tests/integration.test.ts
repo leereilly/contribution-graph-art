@@ -21,6 +21,7 @@ function runPipeline(opts: {
   darkPalette?: typeof GITHUB_DARK;
   animationMode?: AnimationMode;
   foodCount?: number;
+  animationLoop?: boolean;
 }) {
   const cells = opts.contributions ?? createSampleContributions();
   const grid = buildGrid(cells);
@@ -53,6 +54,7 @@ function runPipeline(opts: {
     palette: GITHUB_LIGHT,
     darkPalette: opts.darkPalette,
     animationDuration: effectiveDuration,
+    animationLoop: opts.animationLoop,
     width: numCols * (CELL_SIZE + CELL_GAP) - CELL_GAP,
     height: 7 * (CELL_SIZE + CELL_GAP) - CELL_GAP,
     cellSize: CELL_SIZE,
@@ -136,6 +138,28 @@ describe('Integration: full pipeline', () => {
     expect(svg).toContain('begin="3s"');
   });
 
+  it('loops staggered tetrominoes on a shared timeline without changing their fall speed', () => {
+    const { svg, allAnimations } = runPipeline({ animationLoop: true });
+    const cycle = ANIMATION_DURATION + 2 * STAGGER_INTERVAL;
+    const animateElements = svg.match(/<animate [^>]+>/g) ?? [];
+    expect(animateElements.length).toBeGreaterThan(0);
+    for (const element of animateElements) {
+      expect(element).toContain(`dur="${cycle}s"`);
+      expect(element).toContain('repeatCount="indefinite"');
+      expect(element).not.toContain('begin=');
+    }
+
+    const lateCell = allAnimations.find(kf => kf.beginOffset === 2 * STAGGER_INTERVAL)!;
+    const firstHighlight = Math.min(...allAnimations
+      .filter(kf => kf.cellX === lateCell.cellX && kf.cellY === lateCell.cellY)
+      .map(kf => kf.startTime));
+    const x = lateCell.cellX * (CELL_SIZE + CELL_GAP);
+    const y = lateCell.cellY * (CELL_SIZE + CELL_GAP);
+    const cell = svg.split('\n').find(line => line.includes(`x="${x}" y="${y}"`))!;
+    const firstTransition = Number(cell.match(/keyTimes="0\.0000;([^;"]+)/)?.[1]);
+    expect(firstTransition * cycle).toBeCloseTo(lateCell.beginOffset + firstHighlight * ANIMATION_DURATION, 3);
+  });
+
   it('renders small grid correctly', () => {
     const { svg } = runPipeline({ contributions: createSmallContributions(), tetrominoCount: 1, logo: 'none' });
 
@@ -195,6 +219,14 @@ describe('Integration: SVG validity', () => {
 });
 
 describe('Integration: snake mode', () => {
+  it('restarts Snake at its original cycle duration', () => {
+    const { svg: oneShot } = runPipeline({ animationMode: 'snake', logo: 'none' });
+    const { svg: looping } = runPipeline({ animationMode: 'snake', logo: 'none', animationLoop: true });
+    expect(looping).toContain('repeatCount="indefinite"');
+    expect(looping.match(/<animate [^>]+dur="([^"]+)"/)?.[1])
+      .toBe(oneShot.match(/<animate [^>]+dur="([^"]+)"/)?.[1]);
+  });
+
   it('produces valid SVG with animate elements, food color, and snake color', () => {
     const { svg } = runPipeline({ animationMode: 'snake', logo: 'none', foodCount: 5 });
 

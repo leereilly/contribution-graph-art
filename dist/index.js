@@ -21017,7 +21017,7 @@ function computeFallingAnimation(placed, totalDuration, palette, grid) {
 var GRID_ROWS2 = 7;
 var SNAKE_STEP_INTERVAL = 0.125;
 var FOOD_COLOR = "#FF0000";
-var SNAKE_COLOR = "#4CAF50";
+var SNAKE_COLOR = "#000000";
 var DEFAULT_SNAKE_OPTIONS = {
   initialLength: 4,
   maxSteps: 300,
@@ -21134,15 +21134,22 @@ function computeSnakePath(grid, placedLogo, options) {
     }
     let target = null;
     if (!allFoodEaten) {
-      let bestDist = Infinity;
+      let bestX = Infinity;
+      let bestY = Infinity;
       for (const f of foodCells) {
         if (eaten.has(key(f.x, f.y)))
           continue;
-        const d = manhattan({ x: headX, y: headY }, { x: f.x, y: f.y });
-        if (d < bestDist || d === bestDist && target && (f.x < target.x || f.x === target.x && f.y < target.y)) {
-          bestDist = d;
+        if (f.x < headX)
+          continue;
+        if (f.x < bestX || f.x === bestX && f.y < bestY) {
+          bestX = f.x;
+          bestY = f.y;
           target = { x: f.x, y: f.y };
         }
+      }
+      if (!target) {
+        allFoodEaten = true;
+        target = { x: numCols + targetLength, y: headY };
       }
     } else {
       target = { x: numCols + targetLength, y: headY };
@@ -21353,8 +21360,10 @@ function buildAnimateAttributes(cellKeyframes, beginOffset) {
   return { keyTimes, values, begin };
 }
 function renderSvg(grid, animations, placedLogo, options) {
-  const { palette, darkPalette, animationDuration, cellSize, cellGap } = options;
+  const { palette, darkPalette, animationDuration, animationLoop, cellSize, cellGap } = options;
   const pitch = cellSize + cellGap;
+  const cycleDuration = animationLoop ? animationDuration + animations.reduce((max, kf) => Math.max(max, kf.beginOffset), 0) : animationDuration;
+  const repeatAttrs = animationLoop ? 'repeatCount="indefinite"' : 'repeatCount="1" fill="freeze"';
   const numCols = grid.length;
   const numRows = numCols > 0 ? grid[0].length : 7;
   const svgWidth = numCols * pitch - cellGap;
@@ -21394,12 +21403,17 @@ function renderSvg(grid, animations, placedLogo, options) {
       const cellKeyframes = keyframeMap.get(cellKey);
       if (cellKeyframes && cellKeyframes.length > 0) {
         const beginOffset = cellKeyframes[0].beginOffset;
-        const animAttrs = buildAnimateAttributes(cellKeyframes, beginOffset);
+        const frames = animationLoop && cycleDuration !== animationDuration ? cellKeyframes.map((kf) => ({
+          ...kf,
+          startTime: (beginOffset + kf.startTime * animationDuration) / cycleDuration,
+          endTime: (beginOffset + kf.endTime * animationDuration) / cycleDuration
+        })) : cellKeyframes;
+        const animAttrs = buildAnimateAttributes(frames, animationLoop ? 0 : beginOffset);
         if (animAttrs) {
           const fillColor = palette.colors[cell.level];
           const beginAttr = animAttrs.begin === "0s" ? "" : ` begin="${animAttrs.begin}"`;
           lines.push(
-            `  <rect ${rectAttrs} fill="${fillColor}"><animate attributeName="fill" calcMode="discrete" dur="${animationDuration}s" repeatCount="1" fill="freeze"${beginAttr} keyTimes="${animAttrs.keyTimes}" values="${animAttrs.values}" /></rect>`
+            `  <rect ${rectAttrs} fill="${fillColor}"><animate attributeName="fill" calcMode="discrete" dur="${cycleDuration}s" ${repeatAttrs}${beginAttr} keyTimes="${animAttrs.keyTimes}" values="${animAttrs.values}" /></rect>`
           );
           continue;
         }
@@ -21433,6 +21447,7 @@ async function run() {
     const logoPosition = core.getInput("logo_position") || "top-right";
     const paletteName = core.getInput("palette") || "auto";
     const animationDuration = parseFloat(core.getInput("animation_duration") || "6.5");
+    const animationLoop = core.getInput("animation_loop") === "true";
     const animationMode = core.getInput("animation_mode") || "tetromino";
     const foodCount = parseInt(core.getInput("food_count") || "5", 10);
     if (animationMode !== "tetromino" && animationMode !== "snake") {
@@ -21478,6 +21493,7 @@ async function run() {
       palette,
       darkPalette,
       animationDuration: effectiveDuration,
+      animationLoop,
       width: svgWidth,
       height: svgHeight,
       cellSize,

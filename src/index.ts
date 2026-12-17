@@ -22,6 +22,7 @@ async function run(): Promise<void> {
     const logoPosition = (core.getInput('logo_position') || 'top-right') as LogoPosition;
     const paletteName = core.getInput('palette') || 'auto';
     const animationDuration = parseFloat(core.getInput('animation_duration') || '6.5');
+    const animationLoop = core.getInput('animation_loop') === 'true';
     const animationMode = (core.getInput('animation_mode') || 'tetromino') as AnimationMode;
     const foodCount = parseInt(core.getInput('food_count') || '5', 10);
 
@@ -78,6 +79,7 @@ async function run(): Promise<void> {
       palette,
       darkPalette,
       animationDuration: effectiveDuration,
+      animationLoop,
       width: svgWidth,
       height: svgHeight,
       cellSize,
